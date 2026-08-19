@@ -1,0 +1,925 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>減重熱量追蹤</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+:root{--bg:#0d1117;--s1:#161b27;--s2:#1e2436;--bd:#2a3050;--p:#7c6fe0;--p2:#4ecdc4;--ac:#ff9f43;--ok:#00c48c;--er:#ff6b7a;--t1:#e6eaf5;--t2:#7b859e;--t3:#3a4265}
+body{background:var(--bg);color:var(--t1);font-family:-apple-system,'Noto Sans TC',sans-serif;min-height:100vh}
+input{outline:none;box-sizing:border-box}
+input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none}
+
+/* Header */
+.hdr{background:var(--s1);padding:14px 14px 10px;border-bottom:1px solid var(--bd);position:sticky;top:0;z-index:10}
+.hdr-top{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:12px}
+.hdr-date{font-size:10px;color:var(--t2);font-weight:600;letter-spacing:.5px}
+.hdr-title{font-size:19px;font-weight:900;color:var(--t1);margin-top:2px}
+.hdr-avatar{width:38px;height:38px;border-radius:50%;background:linear-gradient(135deg,var(--p),var(--p2));display:flex;align-items:center;justify-content:center;font-size:17px}
+
+/* Progress */
+.prog{margin-bottom:7px}
+.prog-lbl{display:flex;justify-content:space-between;margin-bottom:3px}
+.prog-lbl span{font-size:10px;color:var(--t2);font-weight:600}
+.prog-lbl .prog-val{font-weight:800}
+.prog-bar{height:5px;background:var(--bd);border-radius:99px;overflow:hidden}
+.prog-fill{height:100%;border-radius:99px;transition:width .3s}
+
+/* Tabs */
+.tabs{display:flex;background:var(--s1);border-bottom:1px solid var(--bd)}
+.tab{flex:1;padding:9px 4px;text-align:center;font-size:11px;font-weight:700;color:var(--t3);cursor:pointer;border:none;background:none;border-bottom:2px solid transparent}
+.tab.on{color:var(--p);border-bottom-color:var(--p)}
+
+/* Content */
+.content{padding:10px 10px 100px}
+.section-label{padding:12px 10px 5px;font-size:9px;color:var(--t3);font-weight:700;letter-spacing:1px;text-transform:uppercase}
+
+/* Card */
+.card{background:var(--s1);border-radius:14px;margin-bottom:9px;overflow:hidden;border:1px solid var(--bd)}
+.card-hdr{padding:11px 13px;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--bd)}
+.card-title{font-size:13px;font-weight:800}
+.card-sub{font-size:11px;color:var(--t2)}
+
+/* Food item */
+.food-row{padding:9px 13px;border-bottom:1px solid var(--bd);display:flex;justify-content:space-between;align-items:flex-start;gap:6px}
+.food-row:last-child{border-bottom:none}
+.food-name{font-size:12px;font-weight:600}
+.food-mac{font-size:10px;color:var(--t3);margin-top:2px}
+.food-kcal{font-size:12px;font-weight:700;color:var(--p);flex-shrink:0}
+.food-del{font-size:14px;cursor:pointer;color:var(--t3);flex-shrink:0;padding:0 2px}
+.food-empty{padding:10px 13px;font-size:11px;color:var(--t3)}
+
+/* Water */
+.water-sec{padding:11px 13px}
+.water-btns{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:8px}
+.water-btn{padding:7px 13px;border-radius:99px;border:1px solid var(--bd);background:var(--s2);color:var(--p2);font-size:12px;font-weight:700;cursor:pointer}
+.water-row{display:flex;gap:8px}
+.water-in{flex:1;padding:8px 11px;background:var(--s2);border:1px solid var(--bd);border-radius:10px;color:var(--t1);font-size:13px}
+.water-add{padding:8px 16px;background:var(--p2);border:none;border-radius:10px;color:#fff;font-weight:700;font-size:13px;cursor:pointer}
+
+/* Weight */
+.wt-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px;padding:11px 13px}
+.wt-field label{font-size:10px;color:var(--t2);display:block;margin-bottom:3px;font-weight:600}
+.wt-field input{width:100%;padding:8px 10px;background:var(--s2);border:1px solid var(--bd);border-radius:10px;color:var(--t1);font-size:13px;font-weight:700}
+.wt-note{grid-column:1/-1}
+.wt-save{grid-column:1/-1;padding:10px;background:var(--p);border:none;border-radius:10px;color:#fff;font-weight:800;font-size:13px;cursor:pointer}
+
+/* Milestones */
+.ms-list{padding:10px 13px 12px}
+.ms-item{display:flex;align-items:flex-start;gap:9px;padding:4px 0}
+.ms-col{display:flex;flex-direction:column;align-items:center;width:12px}
+.ms-dot{width:11px;height:11px;border-radius:50%;flex-shrink:0}
+.ms-dot.done{background:var(--ok)}
+.ms-dot.now{background:var(--p);box-shadow:0 0 0 3px rgba(124,111,224,.3)}
+.ms-dot.future{background:var(--bd)}
+.ms-line{width:1px;flex:1;background:var(--bd);min-height:12px;margin:2px 0}
+.ms-info{flex:1;padding-bottom:10px}
+.ms-date{font-size:10px;color:var(--t2)}
+.ms-tgt{font-size:12px;font-weight:700}
+.ms-tgt.done{color:var(--ok)}
+.ms-tgt.now{color:var(--p)}
+.ms-tgt.future{color:var(--t2)}
+
+/* Summary */
+.sum-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px;padding:11px 13px}
+.sum-item{background:var(--s2);border-radius:10px;padding:10px}
+.sum-lbl{font-size:10px;color:var(--t2);font-weight:600}
+.sum-val{font-size:15px;font-weight:900;margin-top:2px}
+.sum-sub{font-size:10px;color:var(--t3);margin-top:1px}
+
+/* History nav */
+.hist-nav{display:flex;align-items:center;gap:8px;padding:10px 13px;border-bottom:1px solid var(--bd)}
+.hist-nav button{background:var(--s2);border:1px solid var(--bd);border-radius:8px;padding:5px 11px;color:var(--t2);font-size:12px;cursor:pointer}
+.hist-date{flex:1;text-align:center;font-size:13px;font-weight:700}
+
+/* Archive */
+.arch-toggle{padding:11px 13px;font-size:12px;color:var(--t2);cursor:pointer;display:flex;align-items:center;gap:5px;border-top:1px solid var(--bd)}
+.arch-content{display:none;padding:0 13px 10px}
+.arch-content.open{display:block}
+.arch-entry{font-size:12px;padding:5px 0;border-bottom:1px solid var(--bd);display:flex;justify-content:space-between}
+.arch-entry:last-child{border-bottom:none}
+
+/* Copy btn */
+.copy-btn{margin:0 10px 9px;display:flex;align-items:center;justify-content:center;gap:6px;width:calc(100%-20px);padding:11px;border-radius:12px;border:1px solid var(--p);background:transparent;color:var(--p);font-size:13px;font-weight:700;cursor:pointer}
+
+/* FAB */
+.fab{position:fixed;bottom:22px;right:18px;width:56px;height:56px;border-radius:50%;background:linear-gradient(135deg,var(--p),var(--p2));border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:26px;color:#fff;box-shadow:0 6px 20px rgba(124,111,224,.5);z-index:50}
+
+/* Sheet */
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:100;display:none}
+.overlay.on{display:block}
+.sheet{position:fixed;bottom:0;left:0;right:0;background:var(--s1);border-radius:20px 20px 0 0;z-index:101;max-height:92vh;overflow-y:auto;transform:translateY(100%);transition:transform .3s ease;border-top:1px solid var(--bd)}
+.sheet.on{transform:translateY(0)}
+.sh-handle{display:flex;justify-content:center;padding:9px 0 5px}
+.sh-handle div{width:34px;height:3px;border-radius:99px;background:var(--bd)}
+.sh-hdr{padding:3px 14px 9px;display:flex;justify-content:space-between;align-items:center}
+.sh-title{font-size:16px;font-weight:900}
+.sh-meal-tabs{display:flex;gap:5px}
+.sh-meal-tab{padding:4px 9px;border-radius:99px;border:none;background:var(--s2);color:var(--t2);font-size:11px;font-weight:700;cursor:pointer}
+.sh-meal-tab.on{background:var(--p);color:#fff}
+.sh-search{padding:0 14px 8px;display:flex;gap:8px}
+.sh-search input{flex:1;padding:9px 13px;background:var(--s2);border:1px solid var(--bd);border-radius:12px;color:var(--t1);font-size:13px}
+.sh-search input::placeholder{color:var(--t3)}
+.sh-lbl{padding:0 14px 5px;font-size:10px;color:var(--t3);font-weight:700;letter-spacing:.5px}
+.sh-chips{padding:0 14px 9px;display:flex;gap:7px;overflow-x:auto;scrollbar-width:none}
+.sh-chips::-webkit-scrollbar{display:none}
+.sh-chip{display:flex;align-items:center;gap:5px;padding:7px 13px;border-radius:99px;border:1px solid var(--bd);background:var(--s2);color:var(--t2);font-size:12px;font-weight:600;white-space:nowrap;cursor:pointer;flex-shrink:0;transition:all .15s}
+.sh-chip.on{background:var(--p);border-color:var(--p);color:#fff}
+.sh-macro{margin:0 14px 9px;padding:10px 13px;background:var(--s2);border-radius:11px;display:flex;justify-content:space-around}
+.sh-mac-item{display:flex;flex-direction:column;align-items:center;gap:2px}
+.sh-mac-lbl{font-size:10px;color:var(--t2);font-weight:600}
+.sh-mac-val{font-size:13px;font-weight:800}
+.sh-form{padding:0 14px;display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.sh-field label{font-size:10px;color:var(--t2);font-weight:700;display:block;margin-bottom:3px}
+.sh-field.s2{grid-column:1/-1}
+.sh-field input{width:100%;padding:8px 10px;background:var(--s2);border:1px solid var(--bd);border-radius:10px;color:var(--t1);font-size:14px;font-weight:700}
+.sh-add{margin:12px 14px 34px;display:block;width:calc(100%-28px);padding:13px;border-radius:13px;border:none;background:linear-gradient(135deg,var(--p),var(--p2));color:#fff;font-size:15px;font-weight:800;cursor:pointer}
+.sh-add:disabled{background:var(--bd);color:var(--t3);cursor:default}
+
+/* Toast */
+.toast{position:fixed;bottom:88px;left:50%;transform:translateX(-50%);background:var(--ok);color:#fff;padding:9px 18px;border-radius:99px;font-size:13px;font-weight:700;z-index:300;opacity:0;transition:opacity .3s;pointer-events:none;white-space:nowrap}
+.toast.on{opacity:1}
+</style>
+</head>
+<body>
+
+<!-- Header -->
+<div class="hdr">
+  <div class="hdr-top">
+    <div>
+      <div class="hdr-date" id="hdrDate"></div>
+      <div class="hdr-title">今日飲食</div>
+    </div>
+    <div class="hdr-avatar">🌿</div>
+  </div>
+  <div id="progBars"></div>
+</div>
+
+<!-- Tabs -->
+<div class="tabs">
+  <button class="tab on" onclick="switchTab('today')">今日</button>
+  <button class="tab" onclick="switchTab('history')">歷史</button>
+  <button class="tab" onclick="switchTab('milestone')">進度</button>
+  <button class="tab" onclick="switchTab('summary')">週摘要</button>
+</div>
+
+<!-- Content -->
+<div class="content" id="content"></div>
+
+<!-- FAB -->
+<button class="fab" onclick="openSheet()">＋</button>
+
+<!-- Overlay + Sheet -->
+<div class="overlay" id="overlay" onclick="closeSheet()"></div>
+<div class="sheet" id="sheet">
+  <div class="sh-handle"><div></div></div>
+  <div class="sh-hdr">
+    <span class="sh-title">新增食物</span>
+    <div class="sh-meal-tabs">
+      <button class="sh-meal-tab on" onclick="setMeal('早餐',this)">早餐</button>
+      <button class="sh-meal-tab" onclick="setMeal('午餐',this)">午餐</button>
+      <button class="sh-meal-tab" onclick="setMeal('晚餐',this)">晚餐</button>
+      <button class="sh-meal-tab" onclick="setMeal('點心',this)">點心</button>
+    </div>
+  </div>
+  <div class="sh-search">
+    <input id="shSearch" type="text" placeholder="搜尋或輸入食物名稱…" oninput="filterChips()">
+  </div>
+  <div class="sh-lbl">常用快捷</div>
+  <div class="sh-chips" id="shChips"></div>
+  <div class="sh-macro" id="shMacro" style="display:none"></div>
+  <div class="sh-form">
+    <div class="sh-field s2">
+      <label>🍽 食物名稱 <span style="color:var(--er)">*</span></label>
+      <input id="fName" type="text" placeholder="輸入名稱">
+    </div>
+    <div class="sh-field">
+      <label>🔥 熱量 kcal <span style="color:var(--er)">*</span></label>
+      <input id="fKcal" type="number" placeholder="0" oninput="updateMacroPreview()">
+    </div>
+    <div class="sh-field">
+      <label>💪 蛋白質 g <span style="color:var(--t3)">選填</span></label>
+      <input id="fPro" type="number" placeholder="0" oninput="updateMacroPreview()">
+    </div>
+    <div class="sh-field">
+      <label>🍚 淨碳水 g <span style="color:var(--t3)">選填</span></label>
+      <input id="fCarb" type="number" placeholder="0">
+    </div>
+    <div class="sh-field">
+      <label>🥑 脂肪 g <span style="color:var(--t3)">選填</span></label>
+      <input id="fFat" type="number" placeholder="0">
+    </div>
+    <div class="sh-field">
+      <label>🌾 膳食纖維 g <span style="color:var(--t3)">選填</span></label>
+      <input id="fFib" type="number" placeholder="0">
+    </div>
+    <div class="sh-field">
+      <label>🧂 鈉 mg <span style="color:var(--t3)">選填</span></label>
+      <input id="fNa" type="number" placeholder="0">
+    </div>
+  </div>
+  <button class="sh-add" id="shAddBtn" onclick="addFood()">＋ 新增</button>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ===== DATA =====
+const KEY = 'ctrk_v2';
+const ARCHIVE_DATE = '2026-07-05';
+
+const DEFAULTS = {
+  settings: {
+    dailyKcal: 1400, protein: 86, fiber: 25, sodium: 2000,
+    targetWeight: 62, currentWeight: 71.6,
+    startDate: '2026-07-05', targetDate: '2026-10-06'
+  },
+  milestones: [
+    { date: '2026-07-05', weight: 72, bf: 39, label: '起點' },
+    { date: '2026-07-31', weight: 70, bf: 37.5, label: '第一階段' },
+    { date: '2026-08-31', weight: 67.5, bf: 36, label: '第二階段' },
+    { date: '2026-09-30', weight: 65, bf: 34.5, label: '第三階段' },
+    { date: '2026-10-06', weight: 62, bf: 33, label: '✈️ 目標' }
+  ],
+  foods: {}, weights: {}, water: {}
+};
+
+const SHORTCUTS = [
+  {name:'茶葉蛋 (7-11)',e:'🥚',kcal:75,pro:6,carb:1,fat:5,fib:0,na:200},
+  {name:'香蕉（中型）',e:'🍌',kcal:95,pro:1,carb:23,fat:0,fib:2.6,na:1},
+  {name:'無糖冰美式 特大',e:'☕',kcal:10,pro:0,carb:1,fat:0,fib:0,na:5},
+  {name:'紐奧良烤雞三明治 7-11',e:'🥪',kcal:235,pro:15,carb:28,fat:8,fib:1,na:480},
+  {name:'紐奧良烤雞三明治 全家',e:'🥪',kcal:205,pro:15,carb:22,fat:7,fib:1,na:420},
+  {name:'御飯糰 鮪魚',e:'🍙',kcal:180,pro:5,carb:32,fat:4,fib:0.5,na:380},
+  {name:'御飯糰 燒肉',e:'🍙',kcal:195,pro:5,carb:34,fat:5,fib:0.5,na:420},
+  {name:'御飯糰 梅子',e:'🍙',kcal:160,pro:4,carb:31,fat:2,fib:0.5,na:350},
+  {name:'御飯糰 明太子',e:'🍙',kcal:185,pro:5,carb:33,fat:4,fib:0.5,na:400},
+  {name:'麥味登 嫩雞起司滿分堡',e:'🍔',kcal:307,pro:28,carb:27.6,fat:15.7,fib:0,na:0},
+  {name:'麥味登 鮮蛋沙拉漢堡',e:'🍔',kcal:326,pro:8.6,carb:32.7,fat:17.6,fib:0,na:0},
+  {name:'麥味登 蘑菇鐵板麵',e:'🍜',kcal:315,pro:11.6,carb:56,fat:5,fib:0,na:0},
+  {name:'麥味登 蘿蔔糕',e:'🟫',kcal:240,pro:0,carb:0,fat:0,fib:0,na:0},
+];
+
+let db = {};
+let selectedMeal = '早餐';
+let currentTab = 'today';
+let histDate = todayStr();
+let archOpen = false;
+
+function todayStr() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+}
+
+function loadDB() {
+  try {
+    const raw = localStorage.getItem(KEY);
+    db = raw ? JSON.parse(raw) : JSON.parse(JSON.stringify(DEFAULTS));
+    if (!db.settings) db.settings = DEFAULTS.settings;
+    if (!db.milestones) db.milestones = DEFAULTS.milestones;
+    if (!db.foods) db.foods = {};
+    if (!db.weights) db.weights = {};
+    if (!db.water) db.water = {};
+  } catch(e) { db = JSON.parse(JSON.stringify(DEFAULTS)); }
+}
+
+function saveDB() { localStorage.setItem(KEY, JSON.stringify(db)); }
+
+// ===== HELPERS =====
+function sum(arr, key) { return arr.reduce((s,f)=>s+(parseFloat(f[key])||0),0); }
+
+function getTodayFoods(date) { return db.foods[date||todayStr()] || []; }
+
+function fmt(n, dec=0) {
+  const v = parseFloat(n)||0;
+  return dec ? v.toFixed(dec) : Math.round(v);
+}
+
+function progColor(pct, inverse=false) {
+  if (inverse) return pct > 100 ? 'var(--er)' : 'var(--p)';
+  return pct >= 100 ? 'var(--ok)' : pct >= 70 ? 'var(--ac)' : 'var(--p)';
+}
+
+function waterGoal() {
+  const wt = db.settings.currentWeight || 70;
+  return Math.round(wt * 30);
+}
+
+function dateLabel(d) {
+  const today = todayStr();
+  if (d === today) return '今天';
+  const yest = new Date(); yest.setDate(yest.getDate()-1);
+  const ys = `${yest.getFullYear()}-${String(yest.getMonth()+1).padStart(2,'0')}-${String(yest.getDate()).padStart(2,'0')}`;
+  if (d === ys) return '昨天';
+  return d.replace(/(\d{4})-(\d{2})-(\d{2})/,'$2/$3');
+}
+
+// ===== HEADER =====
+function renderHeader() {
+  const d = new Date();
+  const days = ['日','一','二','三','四','五','六'];
+  document.getElementById('hdrDate').textContent =
+    `${d.getFullYear()}年${d.getMonth()+1}月${d.getDate()}日 星期${days[d.getDay()]}`;
+  renderProgBars();
+}
+
+function renderProgBars() {
+  const date = todayStr();
+  const foods = getTodayFoods(date);
+  const s = db.settings;
+  const wg = waterGoal();
+  const water = db.water[date] || 0;
+
+  const totalKcal = fmt(sum(foods,'kcal'));
+  const totalPro = sum(foods,'pro');
+  const totalFib = sum(foods,'fib');
+  const totalNa = sum(foods,'na');
+
+  const bars = [
+    { label:'熱量', cur:totalKcal, goal:s.dailyKcal, unit:'kcal', inv:false },
+    { label:'蛋白質', cur:totalPro, goal:s.protein, unit:'g', inv:false },
+    { label:'膳食纖維', cur:totalFib, goal:s.fiber, unit:'g', inv:false },
+    { label:'鈉', cur:totalNa, goal:s.sodium, unit:'mg', inv:true },
+    { label:'水分', cur:water, goal:wg, unit:'ml', inv:false },
+  ];
+
+  document.getElementById('progBars').innerHTML = bars.map(b => {
+    const pct = Math.min((b.cur/b.goal)*100,100);
+    const color = b.inv
+      ? (b.cur > b.goal ? 'var(--er)' : 'var(--p2)')
+      : (b.cur >= b.goal ? 'var(--ok)' : b.cur/b.goal >= .7 ? 'var(--ac)' : 'var(--p)');
+    const valColor = b.inv
+      ? (b.cur > b.goal ? 'var(--er)' : 'var(--t1)')
+      : (b.cur >= b.goal ? 'var(--ok)' : 'var(--t1)');
+    return `<div class="prog">
+      <div class="prog-lbl">
+        <span>${b.label}</span>
+        <span class="prog-val" style="color:${valColor}">${fmt(b.cur,b.unit==='g'&&b.cur%1!==0?1:0)} / ${b.goal} ${b.unit}</span>
+      </div>
+      <div class="prog-bar"><div class="prog-fill" style="width:${pct}%;background:${color}"></div></div>
+    </div>`;
+  }).join('');
+}
+
+// ===== TABS =====
+function switchTab(tab) {
+  currentTab = tab;
+  document.querySelectorAll('.tab').forEach((t,i)=>{
+    t.classList.toggle('on', ['today','history','milestone','summary'][i]===tab);
+  });
+  renderContent();
+}
+
+// ===== CONTENT =====
+function renderContent() {
+  const el = document.getElementById('content');
+  if (currentTab === 'today') el.innerHTML = renderToday();
+  else if (currentTab === 'history') el.innerHTML = renderHistory();
+  else if (currentTab === 'milestone') el.innerHTML = renderMilestone();
+  else el.innerHTML = renderSummary();
+  attachEvents();
+}
+
+// ===== TODAY =====
+function renderToday() {
+  const date = todayStr();
+  const foods = getTodayFoods(date);
+  const meals = ['早餐','午餐','晚餐','點心'];
+  let html = '';
+
+  meals.forEach(m => {
+    const items = foods.filter(f=>f.meal===m);
+    const mKcal = fmt(sum(items,'kcal'));
+    html += `<div class="card">
+      <div class="card-hdr">
+        <span class="card-title">${m}</span>
+        <span class="card-sub">${mKcal} kcal</span>
+      </div>`;
+    if (items.length) {
+      items.forEach(f => {
+        const macStr = [
+          f.pro ? `蛋白 ${fmt(f.pro,1)}g` : '',
+          f.carb ? `碳 ${fmt(f.carb,1)}g` : '',
+          f.fat ? `脂 ${fmt(f.fat,1)}g` : '',
+        ].filter(Boolean).join(' · ');
+        html += `<div class="food-row">
+          <div style="flex:1">
+            <div class="food-name">${f.name}</div>
+            ${macStr?`<div class="food-mac">${macStr}</div>`:''}
+          </div>
+          <span class="food-kcal">${fmt(f.kcal)} kcal</span>
+          <span class="food-del" onclick="deleteFood('${date}','${f.id}')">✕</span>
+        </div>`;
+      });
+    } else {
+      html += `<div class="food-empty">尚未紀錄</div>`;
+    }
+    html += `</div>`;
+  });
+
+  // Water
+  const water = db.water[date] || 0;
+  const wg = waterGoal();
+  html += `<div class="card">
+    <div class="card-hdr">
+      <span class="card-title">💧 水分</span>
+      <span class="card-sub" style="color:${water>=wg?'var(--ok)':'var(--t2)'}">${water} / ${wg} ml</span>
+    </div>
+    <div class="water-sec">
+      <div class="water-btns">
+        <button class="water-btn" onclick="addWater(${date},150)">+150 ml</button>
+        <button class="water-btn" onclick="addWater('${date}',250)">+250 ml</button>
+        <button class="water-btn" onclick="addWater('${date}',500)">+500 ml</button>
+        <button class="water-btn" onclick="addWater('${date}',-1)">重設</button>
+      </div>
+      <div class="water-row">
+        <input class="water-in" type="number" id="waterIn" placeholder="自訂 ml">
+        <button class="water-add" onclick="addWaterCustom('${date}')">新增</button>
+      </div>
+    </div>
+  </div>`;
+
+  // Weight
+  const wt = db.weights[date] || {};
+  html += `<div class="card">
+    <div class="card-hdr">
+      <span class="card-title">⚖️ 體重紀錄</span>
+      <span class="card-sub">${wt.morning?.kg ? `晨 ${wt.morning.kg}kg` : ''}</span>
+    </div>
+    <div class="wt-grid">
+      <div class="wt-field">
+        <label>🌅 晨重 (kg)</label>
+        <input type="number" id="wtMkg" placeholder="71.6" value="${wt.morning?.kg||''}">
+      </div>
+      <div class="wt-field">
+        <label>體脂 % (選填)</label>
+        <input type="number" id="wtMbf" placeholder="39.0" value="${wt.morning?.bf||''}">
+      </div>
+      <div class="wt-field">
+        <label>🌙 夜重 (kg)</label>
+        <input type="number" id="wtEkg" placeholder="72.0" value="${wt.evening?.kg||''}">
+      </div>
+      <div class="wt-field">
+        <label>體脂 % (選填)</label>
+        <input type="number" id="wtEbf" placeholder="—" value="${wt.evening?.bf||''}">
+      </div>
+      <div class="wt-field wt-note">
+        <label>備註 (例：假日體重機)</label>
+        <input type="text" id="wtNote" placeholder="" value="${wt.note||''}">
+      </div>
+      <button class="wt-save" onclick="saveWeight('${date}')">儲存體重</button>
+    </div>
+  </div>`;
+
+  html += `<button class="copy-btn" onclick="copyForClaude()">📋 複製資料給 Claude 分析</button>`;
+  return html;
+}
+
+// ===== HISTORY =====
+function renderHistory() {
+  const date = histDate;
+  const foods = db.foods[date] || [];
+  const wt = db.weights[date] || {};
+  const water = db.water[date] || 0;
+  const meals = ['早餐','午餐','晚餐','點心'];
+
+  let html = `<div class="card">
+    <div class="hist-nav">
+      <button onclick="changeHistDate(-1)">◀</button>
+      <div class="hist-date">${date} ${date===todayStr()?'（今日）':''}</div>
+      <button onclick="changeHistDate(1)" ${date>=todayStr()?'disabled':''}>▶</button>
+    </div>`;
+
+  // Show archive toggle for pre-7/5 dates
+  const isArchive = date < ARCHIVE_DATE;
+  if (isArchive) {
+    html += `<div style="padding:10px 13px;font-size:11px;color:var(--t3)">📦 封存期間紀錄（${ARCHIVE_DATE} 之前）</div>`;
+  }
+
+  meals.forEach(m => {
+    const items = foods.filter(f=>f.meal===m);
+    if (!items.length) return;
+    html += `<div style="padding:8px 13px 2px;font-size:11px;color:var(--t2);font-weight:700">${m} — ${fmt(sum(items,'kcal'))} kcal</div>`;
+    items.forEach(f => {
+      const macStr = [f.pro?`蛋白${fmt(f.pro,1)}g`:'',f.carb?`碳${fmt(f.carb,1)}g`:''].filter(Boolean).join(' ');
+      html += `<div class="food-row">
+        <div style="flex:1"><div class="food-name">${f.name}</div>${macStr?`<div class="food-mac">${macStr}</div>`:''}
+        </div>
+        <span class="food-kcal">${fmt(f.kcal)} kcal</span>
+        <span class="food-del" onclick="deleteFood('${date}','${f.id}')">✕</span>
+      </div>`;
+    });
+  });
+
+  if (!foods.length) html += `<div class="food-empty">當日無飲食紀錄</div>`;
+  html += `</div>`;
+
+  // Weight for that day
+  if (wt.morning?.kg || wt.evening?.kg) {
+    html += `<div class="card"><div class="card-hdr">
+      <span class="card-title">⚖️ 體重</span>
+      <span class="card-sub">${wt.morning?.kg?`晨 ${wt.morning.kg}kg`:''}${wt.evening?.kg?` / 夜 ${wt.evening.kg}kg`:''}</span>
+    </div>`;
+    if (wt.morning?.bf) html += `<div class="food-empty">體脂率：${wt.morning.bf}%</div>`;
+    if (wt.note) html += `<div class="food-empty">備註：${wt.note}</div>`;
+    html += `</div>`;
+  }
+
+  if (water) {
+    html += `<div class="card"><div class="card-hdr"><span class="card-title">💧 水分</span><span class="card-sub">${water} ml</span></div></div>`;
+  }
+
+  // Archive section
+  const archiveDates = Object.keys(db.foods).filter(d=>d<ARCHIVE_DATE).sort().reverse();
+  if (archiveDates.length) {
+    html += `<div class="card">
+      <div class="arch-toggle" onclick="toggleArch()">
+        <span id="archArrow">▶</span> 封存紀錄（${ARCHIVE_DATE} 之前，共 ${archiveDates.length} 天）
+      </div>
+      <div class="arch-content" id="archContent">
+        ${archiveDates.map(d=>{
+          const f=db.foods[d]||[];
+          const k=fmt(sum(f,'kcal'));
+          const w=db.weights[d];
+          return `<div class="arch-entry">
+            <span>${d}</span>
+            <span>${k?k+' kcal':''} ${w?.morning?.kg?w.morning.kg+'kg':''}</span>
+          </div>`;
+        }).join('')}
+      </div>
+    </div>`;
+  }
+
+  return html;
+}
+
+// ===== MILESTONE =====
+function renderMilestone() {
+  const ms = db.milestones;
+  const today = todayStr();
+  let html = `<div class="card"><div class="card-hdr">
+    <span class="card-title">🎯 階段里程碑</span>
+    <span class="card-sub">目標 10/6 前 62kg</span>
+  </div><div class="ms-list">`;
+
+  ms.forEach((m, i) => {
+    const isPast = today > m.date;
+    const isCurrent = i === ms.findIndex(x=>x.date>=today);
+    const cls = isPast ? 'done' : isCurrent ? 'now' : 'future';
+
+    // Get actual weight for milestone date
+    const actual = db.weights[m.date]?.morning?.kg;
+    const met = actual && actual <= m.weight;
+
+    html += `<div class="ms-item">
+      <div class="ms-col">
+        <div class="ms-dot ${cls}"></div>
+        ${i < ms.length-1 ? '<div class="ms-line"></div>' : ''}
+      </div>
+      <div class="ms-info">
+        <div class="ms-date">${m.date} ${m.label}</div>
+        <div class="ms-tgt ${cls}">目標 ${m.weight}kg・體脂 ${m.bf}%${actual?` → 實際 ${actual}kg ${met?'✅':''}`:''}</div>
+      </div>
+    </div>`;
+  });
+
+  // Days remaining
+  const target = new Date('2026-10-06');
+  const now = new Date();
+  const days = Math.ceil((target-now)/(1000*60*60*24));
+  const latestWt = Object.keys(db.weights).sort().reverse()
+    .map(d=>db.weights[d]?.morning?.kg).find(w=>w);
+
+  html += `</div></div>`;
+  html += `<div class="card"><div class="sum-grid">
+    <div class="sum-item"><div class="sum-lbl">距目標日</div><div class="sum-val" style="color:var(--p)">${days}</div><div class="sum-sub">天</div></div>
+    <div class="sum-item"><div class="sum-lbl">目前體重</div><div class="sum-val">${latestWt||'—'}</div><div class="sum-sub">kg</div></div>
+    <div class="sum-item"><div class="sum-lbl">距目標</div><div class="sum-val" style="color:var(--ac)">${latestWt?(latestWt-62).toFixed(1):'—'}</div><div class="sum-sub">kg</div></div>
+    <div class="sum-item"><div class="sum-lbl">目標體重</div><div class="sum-val" style="color:var(--ok)">62</div><div class="sum-sub">kg</div></div>
+  </div></div>`;
+
+  return html;
+}
+
+// ===== SUMMARY =====
+function renderSummary() {
+  const today = new Date();
+  const dates = [];
+  for (let i=6; i>=0; i--) {
+    const d = new Date(today); d.setDate(d.getDate()-i);
+    dates.push(`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`);
+  }
+
+  const logged = dates.filter(d=>(db.foods[d]||[]).length>0);
+  const avgKcal = logged.length ? Math.round(logged.reduce((s,d)=>s+sum(db.foods[d],'kcal'),0)/logged.length) : 0;
+  const avgPro = logged.length ? (logged.reduce((s,d)=>s+sum(db.foods[d],'pro'),0)/logged.length).toFixed(1) : 0;
+  const avgFib = logged.length ? (logged.reduce((s,d)=>s+sum(db.foods[d],'fib'),0)/logged.length).toFixed(1) : 0;
+  const avgNa = logged.length ? Math.round(logged.reduce((s,d)=>s+sum(db.foods[d],'na'),0)/logged.length) : 0;
+  const avgWater = logged.length ? Math.round(dates.reduce((s,d)=>s+(db.water[d]||0),0)/dates.length) : 0;
+
+  const wtDates = dates.filter(d=>db.weights[d]?.morning?.kg);
+  const wtFirst = wtDates.length ? db.weights[wtDates[0]].morning.kg : null;
+  const wtLast = wtDates.length ? db.weights[wtDates[wtDates.length-1]].morning.kg : null;
+  const wtChange = (wtFirst&&wtLast) ? (wtLast-wtFirst).toFixed(1) : null;
+
+  const s = db.settings;
+
+  let html = `<div class="section-label">本週（近7日）</div>
+  <div class="card"><div class="sum-grid">
+    <div class="sum-item">
+      <div class="sum-lbl">平均熱量</div>
+      <div class="sum-val" style="color:${avgKcal>s.dailyKcal?'var(--er)':'var(--ok)'}">${avgKcal||'—'}</div>
+      <div class="sum-sub">kcal / 目標 ${s.dailyKcal}</div>
+    </div>
+    <div class="sum-item">
+      <div class="sum-lbl">平均蛋白質</div>
+      <div class="sum-val" style="color:${avgPro>=s.protein?'var(--ok)':'var(--er)'}">${avgPro||'—'}</div>
+      <div class="sum-sub">g / 目標 ${s.protein}g</div>
+    </div>
+    <div class="sum-item">
+      <div class="sum-lbl">平均膳食纖維</div>
+      <div class="sum-val" style="color:${avgFib>=s.fiber?'var(--ok)':'var(--ac)'}">${avgFib||'—'}</div>
+      <div class="sum-sub">g / 目標 ${s.fiber}g</div>
+    </div>
+    <div class="sum-item">
+      <div class="sum-lbl">平均鈉</div>
+      <div class="sum-val" style="color:${avgNa>s.sodium?'var(--er)':'var(--ok)'}">${avgNa||'—'}</div>
+      <div class="sum-sub">mg / 上限 ${s.sodium}mg</div>
+    </div>
+    <div class="sum-item">
+      <div class="sum-lbl">平均水分</div>
+      <div class="sum-val" style="color:${avgWater>=waterGoal()?'var(--ok)':'var(--ac)'}">${avgWater||'—'}</div>
+      <div class="sum-sub">ml / 目標 ${waterGoal()}ml</div>
+    </div>
+    <div class="sum-item">
+      <div class="sum-lbl">7日體重變化</div>
+      <div class="sum-val" style="color:${wtChange<0?'var(--ok)':wtChange>0?'var(--er)':'var(--t1)'}">${wtChange?wtChange+'kg':'—'}</div>
+      <div class="sum-sub">${wtFirst?wtFirst+'kg → ':''}${wtLast?wtLast+'kg':''}</div>
+    </div>
+  </div></div>`;
+
+  // Daily breakdown
+  html += `<div class="section-label">每日熱量</div><div class="card">`;
+  dates.forEach(d => {
+    const foods = db.foods[d] || [];
+    const k = fmt(sum(foods,'kcal'));
+    const p = fmt(sum(foods,'pro'),1);
+    const pct = Math.min(k/s.dailyKcal*100,100);
+    html += `<div class="food-row" style="align-items:center">
+      <span style="font-size:11px;color:var(--t2);width:42px;flex-shrink:0">${d.slice(5)}</span>
+      <div style="flex:1;margin:0 8px">
+        <div style="height:5px;background:var(--bd);border-radius:99px;overflow:hidden">
+          <div style="height:100%;width:${pct}%;background:${k>s.dailyKcal?'var(--er)':'var(--p)'};border-radius:99px"></div>
+        </div>
+      </div>
+      <span style="font-size:11px;color:var(--t1);font-weight:700;width:55px;text-align:right">${k?k+' kcal':'—'}</span>
+    </div>`;
+  });
+  html += `</div>`;
+
+  html += `<button class="copy-btn" onclick="copyForClaude()">📋 複製14日摘要給 Claude</button>`;
+  return html;
+}
+
+// ===== EVENTS =====
+function attachEvents() {}
+
+function changeHistDate(dir) {
+  const d = new Date(histDate);
+  d.setDate(d.getDate()+dir);
+  histDate = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+  renderContent();
+}
+
+function toggleArch() {
+  archOpen = !archOpen;
+  const c = document.getElementById('archContent');
+  const a = document.getElementById('archArrow');
+  if (c) { c.classList.toggle('open', archOpen); }
+  if (a) { a.textContent = archOpen ? '▼' : '▶'; }
+}
+
+function deleteFood(date, id) {
+  if (!db.foods[date]) return;
+  db.foods[date] = db.foods[date].filter(f=>f.id!==id);
+  saveDB(); renderContent(); renderHeader();
+}
+
+function addWater(date, ml) {
+  if (ml === -1) { db.water[date] = 0; }
+  else { db.water[date] = (db.water[date]||0) + ml; }
+  saveDB(); renderContent(); renderHeader();
+}
+
+function addWaterCustom(date) {
+  const v = parseInt(document.getElementById('waterIn')?.value);
+  if (v > 0) { db.water[date] = (db.water[date]||0) + v; saveDB(); renderContent(); renderHeader(); }
+}
+
+function saveWeight(date) {
+  const mkg = parseFloat(document.getElementById('wtMkg')?.value);
+  const mbf = parseFloat(document.getElementById('wtMbf')?.value);
+  const ekg = parseFloat(document.getElementById('wtEkg')?.value);
+  const ebf = parseFloat(document.getElementById('wtEbf')?.value);
+  const note = document.getElementById('wtNote')?.value;
+  db.weights[date] = {};
+  if (mkg) { db.weights[date].morning = { kg: mkg }; if (mbf) db.weights[date].morning.bf = mbf; if (mkg) db.settings.currentWeight = mkg; }
+  if (ekg) { db.weights[date].evening = { kg: ekg }; if (ebf) db.weights[date].evening.bf = ebf; }
+  if (note) db.weights[date].note = note;
+  saveDB(); showToast('體重已儲存 ✓'); renderContent();
+}
+
+// ===== SHEET =====
+function openSheet() {
+  document.getElementById('overlay').classList.add('on');
+  document.getElementById('sheet').classList.add('on');
+  renderChips();
+  clearForm();
+}
+
+function closeSheet() {
+  document.getElementById('overlay').classList.remove('on');
+  document.getElementById('sheet').classList.remove('on');
+}
+
+function setMeal(meal, el) {
+  selectedMeal = meal;
+  document.querySelectorAll('.sh-meal-tab').forEach(t=>t.classList.remove('on'));
+  el.classList.add('on');
+}
+
+function renderChips() {
+  const q = document.getElementById('shSearch').value.toLowerCase();
+  const filtered = q ? SHORTCUTS.filter(s=>s.name.toLowerCase().includes(q)) : SHORTCUTS;
+  document.getElementById('shChips').innerHTML = filtered.map(s=>`
+    <button class="sh-chip" onclick="pickShortcut(${JSON.stringify(s).replace(/"/g,'&quot;')})">
+      ${s.e} ${s.name}
+    </button>`).join('');
+}
+
+function filterChips() {
+  const name = document.getElementById('shSearch').value;
+  document.getElementById('fName').value = name;
+  renderChips();
+  updateAddBtn();
+}
+
+function pickShortcut(s) {
+  document.getElementById('fName').value = s.name;
+  document.getElementById('fKcal').value = s.kcal;
+  document.getElementById('fPro').value = s.pro||'';
+  document.getElementById('fCarb').value = s.carb||'';
+  document.getElementById('fFat').value = s.fat||'';
+  document.getElementById('fFib').value = s.fib||'';
+  document.getElementById('fNa').value = s.na||'';
+  document.querySelectorAll('.sh-chip').forEach(c=>{
+    c.classList.toggle('on', c.textContent.trim().includes(s.name));
+  });
+  updateMacroPreview();
+  updateAddBtn();
+}
+
+function updateMacroPreview() {
+  const kcal = document.getElementById('fKcal').value;
+  const pro = document.getElementById('fPro').value;
+  const carb = document.getElementById('fCarb').value;
+  const fat = document.getElementById('fFat').value;
+  const el = document.getElementById('shMacro');
+  if (kcal) {
+    el.style.display = 'flex';
+    el.innerHTML = [
+      ['熱量','var(--p)',kcal,'kcal'],
+      ['蛋白質','var(--ac)',pro,'g'],
+      ['碳水','var(--p2)',carb,'g'],
+      ['脂肪','var(--er)',fat,'g'],
+    ].map(([l,c,v,u])=>`<div class="sh-mac-item">
+      <span class="sh-mac-lbl">${l}</span>
+      <span class="sh-mac-val" style="color:${c}">${v||'—'}${v?`<span style="font-size:10px;color:var(--t3)">${u}</span>`:''}</span>
+    </div>`).join('');
+  } else {
+    el.style.display = 'none';
+  }
+  updateAddBtn();
+}
+
+function updateAddBtn() {
+  const name = document.getElementById('fName').value;
+  const kcal = document.getElementById('fKcal').value;
+  const btn = document.getElementById('shAddBtn');
+  if (btn) btn.disabled = !(name && kcal);
+}
+
+function clearForm() {
+  ['fName','fKcal','fPro','fCarb','fFat','fFib','fNa'].forEach(id=>{
+    const el = document.getElementById(id);
+    if (el) el.value = '';
+  });
+  document.getElementById('shSearch').value = '';
+  document.getElementById('shMacro').style.display = 'none';
+  renderChips();
+  updateAddBtn();
+}
+
+function addFood() {
+  const name = document.getElementById('fName').value.trim();
+  const kcal = parseFloat(document.getElementById('fKcal').value);
+  if (!name || !kcal) return;
+  const date = todayStr();
+  if (!db.foods[date]) db.foods[date] = [];
+  db.foods[date].push({
+    id: Date.now().toString(),
+    name, kcal,
+    pro: parseFloat(document.getElementById('fPro').value)||0,
+    carb: parseFloat(document.getElementById('fCarb').value)||0,
+    fat: parseFloat(document.getElementById('fFat').value)||0,
+    fib: parseFloat(document.getElementById('fFib').value)||0,
+    na: parseFloat(document.getElementById('fNa').value)||0,
+    meal: selectedMeal,
+    time: new Date().toTimeString().slice(0,5)
+  });
+  saveDB();
+  closeSheet();
+  renderContent();
+  renderHeader();
+  showToast(`已新增到${selectedMeal} ✓`);
+}
+
+// ===== COPY =====
+function copyForClaude() {
+  const today = new Date();
+  const dates = [];
+  for (let i=13; i>=0; i--) {
+    const d = new Date(today); d.setDate(d.getDate()-i);
+    dates.push(`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`);
+  }
+  const s = db.settings;
+  let out = `=== 飲食分析摘要 ===\n匯出時間：${new Date().toLocaleString('zh-TW')}\n\n`;
+
+  out += `【近14日體重紀錄】\n`;
+  dates.forEach(d=>{
+    const w = db.weights[d];
+    if (!w) return;
+    const m = w.morning?.kg ? `晨${w.morning.kg}kg${w.morning.bf?`/體脂${w.morning.bf}%`:''}` : '';
+    const e = w.evening?.kg ? `夜${w.evening.kg}kg` : '';
+    if (m||e) out += `${d}  ${[m,e].filter(Boolean).join(' / ')}${w.note?` (${w.note})`:''}\n`;
+  });
+
+  out += `\n【近14日飲食紀錄】\n`;
+  dates.forEach(d=>{
+    const foods = db.foods[d]||[];
+    if (!foods.length) return;
+    const k=Math.round(sum(foods,'kcal'));
+    const p=sum(foods,'pro').toFixed(1);
+    const f=sum(foods,'fib').toFixed(1);
+    const na=Math.round(sum(foods,'na'));
+    const wa=db.water[d]||0;
+    out += `${d}  熱量${k}kcal 蛋白${p}g 纖維${f}g${na?` 鈉${na}mg`:''}${wa?` 水${wa}ml`:''}\n`;
+    foods.forEach(f=>{ out += `  - ${f.meal} ${f.name} ${Math.round(f.kcal)}kcal${f.pro?` 蛋白${f.pro}g`:''}\n`; });
+  });
+
+  out += `\n【達成率統計（近14日）】\n`;
+  const logged = dates.filter(d=>(db.foods[d]||[]).length>0);
+  const kcalOk = logged.filter(d=>sum(db.foods[d],'kcal')<=s.dailyKcal).length;
+  const proOk = logged.filter(d=>sum(db.foods[d],'pro')>=s.protein).length;
+  out += `熱量達標（≤${s.dailyKcal}kcal）：${logged.length?Math.round(kcalOk/logged.length*100):0}%\n`;
+  out += `蛋白質達標（≥${s.protein}g）：${logged.length?Math.round(proOk/logged.length*100):0}%\n`;
+
+  out += `\n【設定資訊】\n`;
+  out += `每日目標：${s.dailyKcal}kcal｜蛋白質${s.protein}g｜纖維${s.fiber}g｜鈉上限${s.sodium}mg\n`;
+  out += `計劃期間：${s.startDate} → ${s.targetDate}｜目標${s.targetWeight}kg\n`;
+
+  navigator.clipboard?.writeText(out).then(()=>showToast('已複製！請貼到 Claude ✓'))
+    .catch(()=>{ prompt('請複製以下內容：',out); });
+}
+
+// ===== TOAST =====
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('on');
+  setTimeout(()=>t.classList.remove('on'), 2000);
+}
+
+// ===== MIDNIGHT REFRESH =====
+function scheduleMidnight() {
+  const now = new Date();
+  const next = new Date(now.getFullYear(), now.getMonth(), now.getDate()+1);
+  const ms = next - now;
+  setTimeout(()=>{ renderHeader(); renderContent(); scheduleMidnight(); }, ms);
+}
+
+// ===== INIT =====
+loadDB();
+renderHeader();
+renderContent();
+renderChips();
+scheduleMidnight();
+
+// Watch form inputs
+['fName','fKcal'].forEach(id=>{
+  document.getElementById(id)?.addEventListener('input', updateAddBtn);
+});
+</script>
+</body>
+</html>
